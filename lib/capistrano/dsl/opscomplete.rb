@@ -73,7 +73,7 @@ module Capistrano
         end
       end
 
-      def gem_install(name, version = nil, force = false)
+      def gem_install(name, version = nil, force = false) # rubocop:disable Style/OptionalBooleanParameter (public DSL)
         if version
           execute(:ruby_install_gem, name, '--version', "'#{version}'", force ? '--force' : '')
         else
@@ -139,8 +139,7 @@ module Capistrano
         # - In .nvmrc, we often document node versions as "1.2.3". But some people use "v1.2.3".
         # - When asking NVM for Node versions, it gives us "v1.2.3".
         # - When asking asdf for Node versions, it gives us "1.2.3" (without the leading "v").
-        version = version.sub(/\A[vV]/, '') # remove leading "v" or "V"
-        version
+        version.sub(/\A[vV]/, '') # remove leading "v" or "V"
       end
 
     end

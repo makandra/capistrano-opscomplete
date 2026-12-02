@@ -14,7 +14,7 @@ namespace :opscomplete do
       on roles fetch(:rbenv_roles, :all) do |host|
         warn("#{host}: Managed Ruby environment! Won't do any changes to ruby version.") if managed_ruby?
         unless capture(:ruby_get_current_version) == app_ruby_version
-          validation_error!("#{host}: Ruby version is not set according to application\'s .ruby-version file. Use cap opscomplete:ruby:ensure.")
+          validation_error!("#{host}: Ruby version is not set according to application's .ruby-version file. Use cap opscomplete:ruby:ensure.")
         end
         info("#{host}: Ruby #{app_ruby_version} is installed.")
       end
