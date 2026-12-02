@@ -197,3 +197,7 @@ after 'deploy:updating', 'opscomplete:nodejs:ensure'
 ## Contributing
 
 Bug reports and pull requests are welcome. Don't hesitate to [open a new issue](https://github.com/makandra/capistrano-opscomplete/issues/new).
+
+## Development
+
+`bundle exec rake` runs the tests and RuboCop. The tests in `test/` run the Capistrano tasks against a backend that executes nothing: it records each command with its host, and answers with stubbed output (`stub_command` in `test/test_helper.rb`). CI also runs them with the oldest Ruby the gem supports (`required_ruby_version` in the gemspec), see `.github/workflows/tests.yml`.

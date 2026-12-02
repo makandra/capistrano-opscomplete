@@ -14,7 +14,7 @@ namespace :opscomplete do
       on roles fetch(:nodejs_roles, :all) do |host|
         warn("#{host}: Managed Node.js environment! Won't do any changes to nodejs version.") if managed_nodejs?
         unless capture(:nodejs_get_version, release_path) == app_nodejs_version
-          validation_error!("#{host}: Node.js version is not set according to application\'s .node-version or .nvmrc file. Use cap opscomplete:nodejs:ensure.")
+          validation_error!("#{host}: Node.js version is not set according to application's .node-version or .nvmrc file. Use cap opscomplete:nodejs:ensure.")
         end
         info("#{host}: Node.js #{app_nodejs_version} is installed.")
       end
@@ -44,7 +44,7 @@ namespace :opscomplete do
         else
           error("#{host}: Check if the configured Node.js version: #{app_nodejs_version} is not an installable version")
           info("These are the ten latest versions:")
-          info(nodejs_installable_versions.slice(-10,10).join(', '))
+          info(nodejs_installable_versions.last(10).join(', '))
 
           validation_error!("#{host}: Configured Node.js version: #{app_nodejs_version} is not installable.")
         end
