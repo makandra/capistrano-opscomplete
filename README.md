@@ -76,6 +76,30 @@ server "srv1.example.com", user: "deploy-example_s", roles: %w{app web}, procfil
 server "srv2.example.com", user: "deploy-example_s", roles: %w{app web}
 ```
 
+### Running each Procfile process on the servers of a role
+
+Instead of a Procfile per combination of processes, you can keep a single Procfile and say which roles each of its processes runs on:
+
+```ruby
+# Procfile:
+#   sidekiq: bundle exec sidekiq
+#   ssr: bundle exec vite ssr
+
+set :procfile_process_roles, { sidekiq: :sidekiq, ssr: :web } # a process may also run on several roles: ssr: %i[web api]
+```
+
+`opscomplete:supervisor:gen_config` then runs on every server in one of these roles and starts only the processes of its roles there. The other tasks behave accordingly: `disable` runs on servers without any of these roles, `restart_procs` and `stop_procs` on servers with one of them, and `signal_procs` with a program name only on the servers running that program, so you can call it outside an `on` block:
+
+```ruby
+task :quiet do
+  invoke('opscomplete:supervisor:signal_procs', 'TSTP', 'sidekiq')
+end
+```
+
+Every process in the Procfile needs an entry, and every entry a process in the Procfile; otherwise `gen_config` fails the deployment. `:procfile_process_roles` replaces `:procfile_role`, you can't set both. The `:procfile` server property still chooses the Procfile.
+
+This needs a version of the server script `supervisor_gen_config` that accepts the processes to run as its second argument. Ask ops@makandra.de if yours doesn't.
+
 ## Usage
 
 If you encounter any errors, please make sure you have the newest version of the capistrano-opscomplete gem installed. Don't hesitate to contact the OpsComplete for Ruby team for further support.

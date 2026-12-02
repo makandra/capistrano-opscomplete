@@ -1,4 +1,7 @@
 ## Unreleased
+### Added
+- `:procfile_process_roles` maps each Procfile process to the roles it runs on, so one Procfile serves servers with different processes. `signal_procs` for one program then only reaches the servers running it. Needs the server script `supervisor_gen_config` to accept a formation as its second argument.
+
 ### Changed
 - Require Ruby 2.7 or newer (declared in the gemspec)
 

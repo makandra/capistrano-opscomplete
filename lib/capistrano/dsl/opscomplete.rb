@@ -2,6 +2,9 @@ module Capistrano
   module DSL
     # A whole capistrano/rake namespace, for grouping our helpers and tasks
     module Opscomplete
+      # foreman's format for process names in a Procfile
+      PROCFILE_PROCESS_NAME = /[A-Za-z0-9_-]+/.freeze
+
       def managed_ruby?
         test(:ruby_update_management_tool, 'managed')
       end
@@ -127,6 +130,54 @@ module Capistrano
         end
 
         corepack_version
+      end
+
+      # The :procfile_process_roles setting with process names as strings and roles as arrays of symbols,
+      # or nil when it is not set.
+      def procfile_process_roles
+        process_roles = fetch(:procfile_process_roles)
+        return unless process_roles
+
+        raise Capistrano::ValidationError, 'Set either :procfile_process_roles or :procfile_role, not both.' if fetch(:procfile_role)
+        raise Capistrano::ValidationError, ':procfile_process_roles must name at least one process.' if process_roles.empty?
+
+        process_roles.each_with_object({}) do |(process, roles), normalized|
+          unless process.to_s.match?(/\A#{PROCFILE_PROCESS_NAME}\z/)
+            raise Capistrano::ValidationError, "Invalid process name in :procfile_process_roles: #{process.to_s.inspect}"
+          end
+
+          normalized[process.to_s] = Array(roles).map(&:to_sym)
+        end
+      end
+
+      # The servers that run Procfile processes
+      def procfile_servers
+        if procfile_process_roles
+          roles(*procfile_process_roles.values.flatten.uniq)
+        else
+          roles(fetch(:procfile_role, :app))
+        end
+      end
+
+      # The foreman formation for `host`, e.g. "sidekiq=0,web=1"
+      def procfile_formation(host)
+        procfile_process_roles.map do |process, roles|
+          count = (roles.any? { |role| host.has_role?(role) }) ? 1 : 0
+          "#{process}=#{count}"
+        end.join(',')
+      end
+
+      # Fails when the Procfile and :procfile_process_roles don't name the same processes,
+      # so no process silently runs nowhere.
+      def validate_procfile_processes!(procfile_name, procfile)
+        processes = procfile.scan(/^(#{PROCFILE_PROCESS_NAME}):/).flatten
+        mapped_processes = procfile_process_roles.keys
+
+        unmapped = processes - mapped_processes
+        validation_error!("#{procfile_name} has processes without roles in :procfile_process_roles: #{unmapped.join(', ')}") if unmapped.any?
+
+        missing = mapped_processes - processes
+        validation_error!(":procfile_process_roles has processes that #{procfile_name} lacks: #{missing.join(', ')}") if missing.any?
       end
 
       private
