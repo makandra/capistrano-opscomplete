@@ -1,4 +1,13 @@
 inherit_gem:
   makandra-rubocop: config/default.yml
+
+AllCops:
+  TargetRubyVersion: 2.7
+  SuggestExtensions: false
+
 Naming/FileName:
+  Enabled: false
+
+# Enforcing MFA for gem pushes is a decision for the maintainers' release process.
+Gemspec/RequireMFA:
   Enabled: false
