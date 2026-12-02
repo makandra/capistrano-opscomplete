@@ -131,6 +131,7 @@ PLATFORMS
 DEPENDENCIES
   capistrano-opscomplete!
   makandra-rubocop (~> 18)
+  minitest (~> 5)
   rake (~> 13)
 
 BUNDLED WITH

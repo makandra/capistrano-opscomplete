@@ -4,4 +4,5 @@ source 'https://rubygems.org'
 gemspec
 
 gem 'makandra-rubocop', '~> 18'
+gem 'minitest', '~> 5'
 gem 'rake', '~> 13'
