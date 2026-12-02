@@ -2,6 +2,9 @@
 ### Changed
 - Require Ruby 2.7 or newer (declared in the gemspec)
 
+### Fixed
+- `opscomplete:nodejs:ensure` crashed instead of reporting a Node.js version that is not installable when fewer than ten versions were installable
+
 ## [1.4.0] - 2025-11-11
 ### Added
 - Extended `opscomplete:nodejs:ensure` task with option to manage and install `corepack`
