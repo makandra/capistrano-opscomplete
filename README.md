@@ -76,6 +76,29 @@ server "srv1.example.com", user: "deploy-example_s", roles: %w{app web}, procfil
 server "srv2.example.com", user: "deploy-example_s", roles: %w{app web}
 ```
 
+### Running different processes on different servers
+
+If your servers should run different processes from your Procfile, say on which roles each process runs:
+
+```
+# Procfile
+sidekiq: bundle exec sidekiq
+ssr: bundle exec vite ssr
+```
+
+```ruby
+# config/deploy.rb
+set :run_procfile_processes_on_roles, {
+  sidekiq: :worker, # Sidekiq runs on all servers with the :worker role
+  ssr: :web,        # the SSR server on all servers with the :web role
+}
+```
+
+A server with both roles runs both processes, a server with neither runs none. A process can also run on several roles: `ssr: %i[web api]`.
+
+If you use this, make sure to not also set `:procfile_role`.
+
+
 ## Usage
 
 If you encounter any errors, please make sure you have the newest version of the capistrano-opscomplete gem installed. Don't hesitate to contact the OpsComplete for Ruby team for further support.

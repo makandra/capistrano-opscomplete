@@ -2,6 +2,9 @@ module Capistrano
   module DSL
     # A whole capistrano/rake namespace, for grouping our helpers and tasks
     module Opscomplete
+      # foreman's format for process names in a Procfile
+      PROCFILE_PROCESS_NAME = /[A-Za-z0-9_-]+/.freeze
+
       def managed_ruby?
         test(:ruby_update_management_tool, 'managed')
       end
@@ -127,6 +130,64 @@ module Capistrano
         end
 
         corepack_version
+      end
+
+      # :run_procfile_processes_on_roles with the process names as strings and the roles as arrays of symbols,
+      # or nil when it is not set.
+      def procfile_roles_by_process
+        setting = fetch(:run_procfile_processes_on_roles)
+        return unless setting
+
+        if fetch(:procfile_role)
+          raise Capistrano::ValidationError, 'Set either :run_procfile_processes_on_roles or :procfile_role, not both: ' \
+            ':run_procfile_processes_on_roles already decides which servers run Procfile processes.'
+        end
+        if setting.empty?
+          raise Capistrano::ValidationError, ':run_procfile_processes_on_roles is empty. List each Procfile process with the roles to run it on.'
+        end
+
+        setting.each_with_object({}) do |(process, roles), normalized|
+          unless process.to_s.match?(/\A#{PROCFILE_PROCESS_NAME}\z/)
+            raise Capistrano::ValidationError, "#{process.to_s.inspect} in :run_procfile_processes_on_roles is not a valid Procfile process name."
+          end
+
+          normalized[process.to_s] = Array(roles).map(&:to_sym)
+        end
+      end
+
+      # The servers that run Procfile processes
+      def procfile_servers
+        if procfile_roles_by_process
+          roles(*procfile_roles_by_process.values.flatten.uniq)
+        else
+          roles(fetch(:procfile_role, :app))
+        end
+      end
+
+      # The processes to run on `host`, as a foreman formation: "sidekiq=0,web=1"
+      def procfile_formation(host)
+        procfile_roles_by_process.map do |process, roles|
+          count = (roles.any? { |role| host.has_role?(role) }) ? 1 : 0
+          "#{process}=#{count}"
+        end.join(',')
+      end
+
+      # Fails unless the Procfile and :run_procfile_processes_on_roles list the same processes,
+      # so no process silently runs nowhere.
+      def validate_procfile_processes!(procfile_name, procfile)
+        processes = procfile.scan(/^(#{PROCFILE_PROCESS_NAME}):/).flatten
+        listed_processes = procfile_roles_by_process.keys
+
+        unlisted = processes - listed_processes
+        if unlisted.any?
+          validation_error!(
+            "#{procfile_name} has processes that :run_procfile_processes_on_roles doesn't list: #{unlisted.join(', ')}. " \
+            'Add them with the roles to run them on.',
+          )
+        end
+
+        unknown = listed_processes - processes
+        validation_error!(":run_procfile_processes_on_roles lists processes that are not in #{procfile_name}: #{unknown.join(', ')}.") if unknown.any?
       end
 
       private

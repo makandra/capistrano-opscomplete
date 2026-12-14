@@ -1,4 +1,7 @@
 ## Unreleased
+### Added
+- `:run_procfile_processes_on_roles` runs each Procfile process only on the servers of the given roles, so different servers can run different processes. Needs the server script `supervisor_gen_config` to accept the `--formation` option.
+
 ### Changed
 - Require Ruby 2.7 or newer (declared in the gemspec)
 
